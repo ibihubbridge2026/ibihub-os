@@ -1,0 +1,140 @@
+{% extends "ibihub/base_app.html" %}
+{% block title %}All Documents — ibihub Bridge OS{% endblock %}
+{% block content %}
+<div class="max-w-6xl mx-auto space-y-6">
+  <h1 class="text-2xl font-extrabold text-navy">All Documents</h1>
+  <form method="get" class="flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <div class="flex-1 min-w-[160px]">
+      <label class="block text-xs font-semibold text-slate-500 mb-1">Recherche</label>
+      <input type="search" name="q" value="{{ filter_q }}" placeholder="N°, partenaire…" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-navy">
+    </div>
+    <div class="min-w-[180px]">
+      <label class="block text-xs font-semibold text-slate-500 mb-1">Partenaire</label>
+      <select name="partner" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-navy bg-white">
+        <option value="">Tous</option>
+        {% for p in partners %}
+        <option value="{{ p.pk }}" {% if filter_partner and p.pk == filter_partner|add:0 %}selected{% endif %}>{{ p.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="min-w-[200px]">
+      <label class="block text-xs font-semibold text-slate-500 mb-1">Catégorie (type)</label>
+      <select name="kind" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-navy bg-white">
+        <option value="">Tous</option>
+        {% for val, label in document_kinds %}
+        <option value="{{ val }}" {% if filter_kind == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="rounded-lg bg-navy px-4 py-2 text-sm font-semibold text-white hover:bg-navy/90">Filtrer</button>
+    {% if filter_q or filter_partner or filter_kind %}
+    <a href="{% url 'documents:document-list' %}" class="text-sm font-medium text-slate-500 hover:text-navy py-2">Réinitialiser</a>
+    {% endif %}
+  </form>
+  <div class="rounded-2xl border border-slate-200 bg-white shadow-card overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="min-w-[720px] w-full text-sm">
+        <thead>
+          <tr class="text-left text-xs font-bold uppercase tracking-wider text-slate-400 bg-slate-50">
+            <th class="px-4 py-3 whitespace-nowrap w-10"></th>
+            <th class="px-4 py-3 whitespace-nowrap">Document</th>
+            <th class="px-4 py-3 whitespace-nowrap">Type</th>
+            <th class="px-4 py-3 whitespace-nowrap">Date</th>
+            <th class="px-4 py-3 whitespace-nowrap">Partenaire</th>
+            <th class="px-4 py-3 whitespace-nowrap">Statut</th>
+            <th class="px-4 py-3 text-right whitespace-nowrap">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for d in documents %}
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-3 text-center align-middle">
+              {% if d.status == 'paid' or d.status == 'signed' %}
+              <span class="inline-flex text-slate-400" title="Document figé (audit)">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-navy/70"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              </span>
+              {% else %}
+              <span class="inline-block w-[18px]"></span>
+              {% endif %}
+            </td>
+            <td class="px-4 py-3 font-semibold text-navy whitespace-nowrap">{{ d.number }}</td>
+            <td class="px-4 py-3 text-slate-700">{{ d.get_kind_display }}</td>
+            <td class="px-4 py-3 text-slate-500 whitespace-nowrap">{{ d.issue_date|date:"d/m/Y" }}</td>
+            <td class="px-4 py-3 text-slate-700 max-w-[160px] truncate">{{ d.partner.name }}</td>
+            <td class="px-4 py-3">
+              {% if d.status == 'draft' %}
+                <span class="inline-flex rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800">Draft</span>
+              {% elif d.status == 'sent' %}
+                <span class="inline-flex rounded-full bg-sky-50 px-2 py-0.5 text-xs font-semibold text-sky-800">Sent</span>
+              {% elif d.status == 'signed' or d.status == 'accepted' %}
+                <span class="inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800">Signed</span>
+              {% elif d.status == 'paid' %}
+                <span class="inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800">Paid</span>
+              {% elif d.status == 'archived' %}
+                <span class="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">Archivé</span>
+              {% else %}
+                <span class="text-xs text-slate-500">{{ d.get_status_display }}</span>
+              {% endif %}
+            </td>
+            <td class="px-4 py-3 text-right whitespace-nowrap">
+              <a href="{% url 'documents:pdf' d.pk %}" class="inline-block text-xs font-semibold text-navy hover:underline mr-2">Télécharger</a>
+              {% if d.status == 'sent' or d.status == 'signed' or d.status == 'paid' %}
+              <span class="inline-flex items-center gap-1.5 mr-2 align-middle">
+                <form method="post" action="{% url 'documents:document-send-email' d.pk %}" class="inline m-0">
+                  {% csrf_token %}
+                  <button type="submit" class="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white p-1.5 text-navy hover:bg-slate-50 hover:border-bridge-green/50" title="Envoyer le PDF par e-mail au partenaire">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                  </button>
+                </form>
+                {% if d.last_sent_at %}
+                <span class="text-[10px] text-slate-400 tabular-nums max-w-[88px] truncate" title="Dernier envoi au partenaire : {{ d.last_sent_at|date:'d/m/Y à H:i' }}">{{ d.last_sent_at|date:"d/m H:i" }}</span>
+                {% endif %}
+              </span>
+              {% endif %}
+              {% if d.status != 'archived' %}
+              <a href="{% url 'documents:document-edit' d.pk %}" class="inline-block text-xs font-semibold text-bridge-green hover:underline mr-2">{% if d.status == 'paid' or d.status == 'signed' %}Voir{% else %}Modifier{% endif %}</a>
+              {% if d.kind == 'invoice' or d.kind == 'purchase_order' %}{% if d.status != 'paid' and d.status != 'signed' %}
+              <form method="post" action="{% url 'documents:document-action' d.pk %}" class="inline mr-2" onsubmit="return confirm('Marquer cette facture comme payée ? Le document sera figé pour audit.');">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="mark_paid">
+                <button type="submit" class="text-xs font-semibold text-emerald-700 hover:underline bg-transparent border-0 p-0 cursor-pointer">Payé</button>
+              </form>
+              {% endif %}{% endif %}
+              {% if d.kind == 'service_contract' or d.kind == 'partnership' or d.kind == 'purchase_order' %}
+                {% if d.status != 'paid' and d.status != 'signed' %}
+              <form method="post" action="{% url 'documents:document-action' d.pk %}" class="inline mr-2" onsubmit="return confirm('Marquer comme signé et figer le document ? Une signature doit avoir été enregistrée depuis le builder.');">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="mark_signed">
+                <button type="submit" class="text-xs font-semibold text-emerald-700 hover:underline bg-transparent border-0 p-0 cursor-pointer">Signé</button>
+              </form>
+                {% endif %}
+              {% endif %}
+              <form method="post" action="{% url 'documents:document-archive' d.pk %}" class="inline" onsubmit="return confirm('Archiver ce document ?');">
+                {% csrf_token %}
+                <button type="submit" class="text-xs font-semibold text-red-600 hover:underline bg-transparent border-0 p-0 cursor-pointer">Archiver</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="7" class="px-4 py-12 text-center text-slate-400">Aucun document.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% if is_paginated %}
+  <nav class="flex flex-wrap items-center justify-between gap-3 text-sm text-slate-600">
+    <p>Page {{ page_obj.number }} / {{ paginator.num_pages }} ({{ paginator.count }} document{{ paginator.count|pluralize }})</p>
+    <div class="flex gap-2">
+      {% if page_obj.has_previous %}
+      <a class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-medium hover:bg-slate-50" href="?{% if filter_query %}{{ filter_query }}&{% endif %}page={{ page_obj.previous_page_number }}">Précédent</a>
+      {% endif %}
+      {% if page_obj.has_next %}
+      <a class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-medium hover:bg-slate-50" href="?{% if filter_query %}{{ filter_query }}&{% endif %}page={{ page_obj.next_page_number }}">Suivant</a>
+      {% endif %}
+    </div>
+  </nav>
+  {% endif %}
+</div>
+{% endblock %}

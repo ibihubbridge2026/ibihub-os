@@ -1,0 +1,100 @@
+{% load pdf_assets %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Facture {{ doc.number }}</title>
+  <style>
+    @page { size: A4; margin: 12mm 14mm 18mm 14mm; }
+    * { box-sizing: border-box; }
+    body { font-family: "DejaVu Sans", "Liberation Sans", Arial, sans-serif; margin: 0; color: #001f3f; font-size: 9.5pt; padding-bottom: 44px; }
+    .partner-logo-bc { max-height: 40px; max-width: 140px; object-fit: contain; margin-bottom: 6px; }
+    .ref-img { width: 100%; max-height: 92px; object-fit: contain; object-position: left top; display: block; }
+    .row-head { display: table; width: 100%; margin-top: 10px; }
+    .row-head > div { display: table-cell; vertical-align: top; width: 50%; }
+    .t-facture { font-size: 22pt; font-weight: 800; letter-spacing: 0.02em; color: #001f3f; text-align: right; line-height: 1.1; }
+    .meta { text-align: right; font-size: 9pt; margin-top: 6px; line-height: 1.55; color: #0f172a; }
+    .meta strong { color: #001f3f; }
+    .cols { width: 100%; margin-top: 14px; display: table; }
+    .cols > div { display: table-cell; width: 50%; vertical-align: top; padding-right: 12px; font-size: 9pt; line-height: 1.45; }
+    .lbl { font-size: 7.5pt; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #001f3f; margin-bottom: 4px; }
+    table.grid { width: 100%; border-collapse: collapse; margin-top: 14px; }
+    table.grid th { background: #001f3f; color: #fff; text-align: left; padding: 8px 6px; font-size: 7.5pt; text-transform: uppercase; letter-spacing: 0.04em; }
+    table.grid td { padding: 7px 6px; border-bottom: 1px solid #cbd5e1; font-size: 9pt; color: #0f172a; }
+    .tot { width: 240px; margin-left: auto; margin-top: 12px; font-size: 9pt; }
+    .tot table { width: 100%; border-collapse: collapse; }
+    .tot td { padding: 4px 0; border-bottom: 1px solid #001f3f; }
+    .tot td:last-child { text-align: right; font-weight: 700; }
+    .pay { margin-top: 16px; font-size: 9pt; max-width: 58%; line-height: 1.45; }
+    .bar { margin-top: 22px; background: #2563eb; color: #fff; text-align: center; font-weight: 800; font-size: 9pt; padding: 10px 8px; letter-spacing: 0.02em; }
+  </style>
+</head>
+<body>
+  <img src="{% pdf_asset 'branding/ibihub-logo.png' %}" alt="" class="ref-img">
+  <div class="row-head">
+    <div>
+      <p class="lbl">Émetteur</p>
+      <p style="margin:0;font-weight:700;">{{ company.trading_name }}</p>
+      <p style="margin:4px 0 0;">{{ company.address|linebreaksbr }}</p>
+      <p style="margin:4px 0 0;">{{ company.city }}, {{ company.country }}</p>
+      <p style="margin:4px 0 0;">{{ company.phone }} <br/> {{ company.email }}</p>
+    </div>
+    <div>
+      <div class="t-facture">FACTURE</div>
+      <div class="meta">
+        <div><strong>N° Facture :</strong> {{ doc.number }}</div>
+        <div><strong>Date :</strong> {{ doc.issue_date|date:"d/m/Y" }}</div>
+        {% if doc.due_date %}<div><strong>Échéance :</strong> {{ doc.due_date|date:"d/m/Y" }}</div>{% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="cols">
+    <div></div>
+    <div>
+      <p class="lbl">Facturé à</p>
+      {% if partner_logo_uri %}<img src="{{ partner_logo_uri }}" alt="" class="partner-logo-bc">{% endif %}
+      {% for line in partner.billing_lines %}
+      <p style="margin:0 0 3px;padding-bottom:3px;border-bottom:1px solid #e2e8f0;">{{ line }}</p>
+      {% endfor %}
+    </div>
+  </div>
+  <table class="grid">
+    <thead>
+      <tr>
+        <th style="width:46%;">Description</th>
+        <th style="width:12%;">Quantité</th>
+        <th style="width:21%;">Prix Unitaire (FCFA)</th>
+        <th style="width:21%;">Total (FCFA)</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for line in lines %}
+      <tr>
+        <td>{{ line.designation }}</td>
+        <td>{{ line.quantity }}</td>
+        <td>{{ line.unit_price|floatformat:0 }}</td>
+        <td>{{ line.line_net|floatformat:0 }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="4" style="text-align:center;color:#64748b;">—</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <div class="tot">
+    <table>
+      <tr><td>Sous-total</td><td>{{ totals.subtotal|floatformat:0 }} FCFA</td></tr>
+      <tr><td>Remise</td><td>{{ totals.discount_amount|floatformat:0 }} FCFA</td></tr>
+      <tr><td>TVA ({{ doc.vat_rate|floatformat:0 }}%)</td><td>{{ totals.vat_amount|floatformat:0 }} FCFA</td></tr>
+      <tr><td><strong>TOTAL TTC</strong></td><td><strong>{{ totals.total_ttc|floatformat:0 }} FCFA</strong></td></tr>
+    </table>
+  </div>
+  <div class="pay">
+    <p class="lbl">Modalité de paiement</p>
+    <p><strong>{{ doc.get_payment_modality_display }}</strong></p>
+    {% if doc.payment_modality == 'bank' and doc.bank_details %}<p style="white-space:pre-line;margin-top:6px;">{{ doc.bank_details }}</p>{% endif %}
+    {% if doc.payment_terms %}<p style="margin-top:8px;">{{ doc.payment_terms }}</p>{% endif %}
+  </div>
+  <!-- <div class="bar">{{ doc.closing_message|default:"Merci pour votre confiance !" }}</div> -->
+  {% include "documents/pdf/_pdf_footer_ibihub.html" %}
+</body>
+</html>

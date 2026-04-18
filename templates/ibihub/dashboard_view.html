@@ -1,0 +1,72 @@
+{% extends "ibihub/base_app.html" %}
+{% block title %}Dashboard — ibihub Bridge OS{% endblock %}
+{% block content %}
+<div class="max-w-5xl mx-auto space-y-8">
+  <header>
+    <h1 class="text-2xl font-extrabold tracking-tight text-navy">Dashboard</h1>
+    <p class="text-sm text-slate-500 mt-1">Chiffre d’affaires (factures payées) et activité récente.</p>
+  </header>
+  <div class="grid sm:grid-cols-2 gap-4">
+    <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
+      <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Chiffre d’affaires (CA)</p>
+      <p class="mt-2 text-3xl font-extrabold text-navy">{{ revenue_ttc|floatformat:0 }} <span class="text-lg font-semibold text-slate-500">FCFA</span></p>
+    </div>
+    <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
+      <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Documents (total)</p>
+      <p class="mt-2 text-3xl font-extrabold text-navy">{{ documents_total }}</p>
+    </div>
+  </div>
+  <section class="rounded-2xl border border-slate-200/90 bg-white shadow-card overflow-hidden">
+    <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+      <h2 class="font-bold text-navy">Recent Activity</h2>
+      <a href="{% url 'documents:document-list' %}" class="text-xs font-semibold text-bridge-green hover:underline">Voir tout</a>
+    </div>
+    <div class="overflow-x-auto -mx-px">
+      <table class="min-w-[640px] w-full text-sm">
+        <thead>
+          <tr class="text-left text-xs font-bold uppercase tracking-wider text-slate-400 bg-slate-50/80">
+            <th class="px-5 py-3 whitespace-nowrap">Document</th>
+            <th class="px-5 py-3 whitespace-nowrap">Type</th>
+            <th class="px-5 py-3 whitespace-nowrap">Date</th>
+            <th class="px-5 py-3 whitespace-nowrap">Partenaire</th>
+            <th class="px-5 py-3 whitespace-nowrap">Statut</th>
+            <th class="px-5 py-3 text-right whitespace-nowrap">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for d in recent_documents %}
+          <tr class="hover:bg-slate-50/80">
+            <td class="px-5 py-3 font-semibold text-navy whitespace-nowrap">{{ d.number }}</td>
+            <td class="px-5 py-3 text-slate-600">{{ d.get_kind_display }}</td>
+            <td class="px-5 py-3 text-slate-500 whitespace-nowrap">{{ d.issue_date|date:"d/m/Y" }}</td>
+            <td class="px-5 py-3 text-slate-600 max-w-[140px] truncate">{{ d.partner.name }}</td>
+            <td class="px-5 py-3">
+              {% if d.status == 'draft' %}
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 ring-1 ring-amber-200">Brouillon</span>
+              {% elif d.status == 'sent' %}
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-800 ring-1 ring-sky-200">Sent</span>
+              {% elif d.status == 'signed' or d.status == 'accepted' %}
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200">Signed</span>
+              {% elif d.status == 'paid' %}
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200">Soldé</span>
+              {% else %}
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600 ring-1 ring-slate-200">{{ d.get_status_display }}</span>
+              {% endif %}
+            </td>
+            <td class="px-5 py-3 text-right whitespace-nowrap space-x-2">
+              <a href="{% url 'documents:pdf' d.pk %}" class="text-xs font-semibold text-navy hover:underline">Télécharger</a>
+              {% if d.status != 'archived' %}
+              <a href="{% url 'documents:document-edit' d.pk %}" class="text-xs font-semibold text-slate-600 hover:underline">Modifier</a>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" class="px-5 py-12 text-center text-slate-400 text-sm">Aucun document récent.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+<script>window.addEventListener('load', function () { if (typeof lucide !== 'undefined') lucide.createIcons(); });</script>
+{% endblock %}

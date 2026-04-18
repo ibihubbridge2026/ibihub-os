@@ -1,0 +1,104 @@
+{% load pdf_assets %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Bon de commande {{ doc.number }}</title>
+  <style>
+    @page { size: A4; margin: 11mm 14mm 18mm 14mm; }
+    * { box-sizing: border-box; }
+    body { font-family: "DejaVu Sans", "Liberation Sans", Arial, sans-serif; margin: 0; color: #001f3f; font-size: 9.5pt; padding-bottom: 44px; }
+    .partner-logo-bc { max-height: 80px; max-width: 140px; object-fit: contain; margin-bottom: 6px; }
+    .accentbar { height: 14px; background: #001f3f; width: 100%; }
+    .ref-img { width: 100%; max-height: 100px; object-fit: contain; object-position: left center; margin-top: 8px; }
+    .title { text-align: center; font-size: 19pt; font-weight: 900; letter-spacing: 0.06em; margin: 10px 0 6px; color: #001f3f; }
+    .bc-num { text-align: right; font-weight: 800; font-size: 10pt; margin-bottom: 10px; }
+    .twocol { width: 100%; display: table; margin-bottom: 20px;margin-top: 20px; }
+    .twocol > div { display: table-cell; width: 50%; vertical-align: top; padding: 10px; border: 1px solid #cbd5e1; background: #f8fafc; }
+    .twocol strong { display: block; font-size: 10pt; margin-bottom: 6px; color: #001f3f; }
+    .dates { font-size: 9pt; margin-bottom: 10px; margin-top: 20px; }
+    .wrap { width: 100%; margin-top: 20px; }
+    .left { width: 68%; display: inline-block; vertical-align: top; padding-right: 2%; }
+    .right { width: 30%; display: inline-block; vertical-align: top; }
+    table.items { width: 100%; border-collapse: collapse; font-size: 8.5pt; }
+    table.items th { background: #e2e8f0; color: #001f3f; padding: 6px 4px; text-align: left; border: 1px solid #cbd5e1; font-size: 7.5pt; text-transform: uppercase; }
+    table.items td { padding: 6px 4px; border: 1px solid #e2e8f0; }
+    tr.z td { background: #f1f5f9; }
+    .side table { width: 100%; font-size: 9pt; border-collapse: collapse; }
+    .side td { padding: 5px 0; border-bottom: 1px solid #001f3f; }
+    .side td:last-child { text-align: right; font-weight: 700; }
+    .sig { margin-top: 18px; text-align: right; font-size: 9pt; }
+    .sig .line { border-bottom: 1px dotted #001f3f; width: 220px; margin-left: auto; height: 28px; }
+    .sig-img { max-height: 64px; max-width: 220px; object-fit: contain; margin: 8px 0 0 auto; display: block; }
+    .foot { margin-top: 20px; padding-top: 8px; border-top: 3px solid #001f3f; font-size: 7.5pt; color: #334155; line-height: 1.4; }
+  </style>
+</head>
+<body>
+  <div style="display: flex; justify-content: space-between; align-items: center;margin-bottom: 20px;margin-top: 20px;">
+    <img src="{% pdf_asset 'branding/ibihub-logo.png' %}" alt="" class="ref-img">
+    {% if partner_logo_uri %}<div><img src="{{ partner_logo_uri }}" alt="" class="partner-logo-bc"></div>{% endif %}
+  </div>
+  <h1 class="title">BON DE COMMANDE</h1>
+  <p class="bc-num">N° BC-{{ doc.issue_date|date:"Y" }} — {{ doc.number }}</p>
+  <div class="twocol">
+    <div>
+      <strong>Fournisseur</strong>
+      <div>{{ company.legal_name }}<br>{{ company.address|linebreaksbr }}<br>{{ company.phone }} <br/>{{ company.email }}</div>
+    </div>
+    <div>
+      <strong>Client</strong>      
+      <div>{% for line in partner.billing_lines %}{{ line }}<br>{% endfor %}</div>
+    </div>
+  </div>
+  <p class="dates"><strong>Date :</strong> {{ doc.issue_date|date:"d/m/Y" }}
+    {% if doc.delivery_date %} &nbsp; <strong>Livraison :</strong> {{ doc.delivery_date|date:"d/m/Y" }}{% endif %}
+  </p>
+  <div class="wrap">
+    <div class="left">
+      <table class="items">
+        <thead>
+          <tr>
+            <th style="width:12%;">Réf</th>
+            <th style="width:38%;">Désignation</th>
+            <th style="width:10%;">Qté</th>
+            <th style="width:20%;">Prix Unit. (FCFA)</th>
+            <th style="width:20%;">Montant (FCFA)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for line in lines %}
+          <tr class="{% cycle '' 'z' %}">
+            <td>{{ line.reference }}</td>
+            <td>{{ line.designation }}</td>
+            <td>{{ line.quantity }}</td>
+            <td>{{ line.unit_price|floatformat:0 }}</td>
+            <td>{{ line.line_net|floatformat:0 }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" style="text-align:center;">—</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="right side">
+      <table>
+        <tr><td>Sous-total</td><td>{{ totals.subtotal|floatformat:0 }}</td></tr>
+        <tr><td>Remise</td><td>{{ totals.discount_amount|floatformat:0 }}</td></tr>
+        <tr><td>TVA {{ doc.vat_rate|floatformat:0 }}%</td><td>{{ totals.vat_amount|floatformat:0 }}</td></tr>
+        <tr><td><strong>Total TTC</strong></td><td><strong>{{ totals.total_ttc|floatformat:0 }}</strong></td></tr>
+      </table>
+      <p style="margin-top:10px;font-size:8.5pt;"><strong>Conditions de livraison</strong><br>{{ doc.delivery_terms|default:"—" }}</p>
+      <p style="margin-top:6px;font-size:8.5pt;"><strong>Conditions de paiement</strong><br>{{ doc.payment_terms|default:"—" }}</p>
+    </div>
+  </div>
+  <div class="sig">
+    <p><strong>Signature et cachet</strong></p>
+    {% if doc.signature_image %}
+    <img src="{{ doc.signature_image }}" alt="" class="sig-img">
+    {% else %}
+    <!-- <div class="line"></div> -->
+    {% endif %}
+  </div>  
+  {% include "documents/pdf/_pdf_footer_ibihub.html" %}
+</body>
+</html>

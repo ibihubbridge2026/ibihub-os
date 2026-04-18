@@ -1,0 +1,76 @@
+{% load pdf_assets %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>{{ doc.convention_title|default:"Contrat de prestation" }}</title>
+  <style>
+    @page { size: A4; margin: 0; }
+    @page :first { margin: 0; }
+    * { box-sizing: border-box; }
+    body { font-family: "DejaVu Sans", "Liberation Sans", Arial, sans-serif; margin: 0; color: #0f172a; font-size: 9.5pt; line-height: 1.45; }
+    .main-doc { padding: 0 2mm; }
+    .brand-logos { text-align: right; margin: 0 0 12px; line-height: 0; }
+    .brand-logos img { display: inline-block; vertical-align: middle; }
+    .brand-logos .logo-ibihub { max-height: 56px; width: auto; height: auto; }
+    .brand-logos .logo-partner { max-height: 56px; max-width: 160px; width: auto; margin-left: 14px; object-fit: contain; }
+    .title-wrap { text-align: center; margin-bottom: 14px; }
+    .title { font-size: 20pt; font-weight: 900; color: #001f3f; text-transform: uppercase; letter-spacing: 0.03em; margin: 0; margin-bottom: 20px; }
+    .u { height: 3px; width: 88%; margin: 8px auto 0; background: #001f3f; border-radius: 1px; }
+    .intro { font-size: 9pt; margin-bottom: 14px; margin-top:20px; text-align: justify; }
+    article { margin-bottom: 12px; page-break-inside: avoid; }
+    article h2 { font-size: 9.5pt; margin: 0 0 5px; color: #001f3f; font-weight: 800; }
+    article p { margin: 0; text-align: justify; font-size: 9pt; color: #1e293b; }
+    .sign { display: table; width: 100%; margin-top: 28px; page-break-inside: avoid; }
+    .sign > div { display: table-cell; width: 50%; padding: 12px; border: 1px solid #e2e8f0; vertical-align: top; background: #fafafa; min-height: 120px; }
+    .sign strong { display: block; margin-bottom: 28px; color: #001f3f; font-size: 9.5pt; }
+    .dot { border-bottom: 1px dotted #64748b; height: 52px; }
+    .sig-img { max-width: 100%; max-height: 72px; object-fit: contain; margin-top: 6px; }
+    .foot { margin-top: 20px; text-align: center; font-size: 9pt; color: #334155; }
+    .foot strong { color: #001f3f; }
+  </style>
+</head>
+<body>
+  {% if show_convention_shell %}
+  {% include "documents/pdf/_pdf_cover_convention.html" %}
+  {% endif %}
+  <div class="main-doc" style="margin: 14mm 16mm 16mm 16mm;padding-top: 40px;">
+    <div class="title-wrap" style="margin-top: 30px;">
+      <h1 class="title">{{ doc.convention_title|default:"CONTRAT DE PRESTATION DE SERVICES" }}</h1>
+      <div class="u"></div>
+    </div>
+    <p class="intro">Entre <strong>{{ company.legal_name }}</strong>, ci-après « le Prestataire », et <strong>{{ partner.name }}</strong>, ci-après « le Client », il est convenu ce qui suit :</p>
+    {% for art in doc.convention_articles %}
+    <article>
+      <h2>Article {{ forloop.counter }} : {{ art.title }}</h2>
+      <p>{{ art.body }}</p>
+    </article>
+    {% empty %}
+    <article><p>—</p></article>
+    {% endfor %}
+    <p style="margin-top:14px;font-size:9pt;">Fait à <strong>{{ doc.convention_place|default:"Cotonou, Bénin" }}</strong>, le {{ doc.issue_date|date:"d/m/Y" }}.</p>
+    <div class="sign">
+      <div>
+        <strong>Le Prestataire</strong>
+        {% if doc.signature_image %}
+        <img src="{{ doc.signature_image }}" alt="" class="sig-img">
+        {% else %}
+        <div class="dot"></div>
+        {% endif %}
+      </div>
+      <div>
+        <strong>Le Client</strong>
+        <div class="dot"></div>
+      </div>
+    </div>
+    <div class="foot">
+      <p><strong>{{ doc.convention_place|default:"Cotonou, Bénin" }}</strong></p>
+      <p>{{ company.address }} — {{ company.phone }} — {{ company.email }}{% if company.website %} — {{ company.website }}{% endif %}</p>
+      {% if company.legal_mentions %}<p>{{ company.legal_mentions }}</p>{% endif %}
+    </div>
+  </div>
+  {% if show_convention_shell %}
+  {% include "documents/pdf/_pdf_end_convention.html" %}
+  {% endif %}
+</body>
+</html>

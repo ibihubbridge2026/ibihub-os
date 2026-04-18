@@ -1,0 +1,464 @@
+{% extends "ibihub/base_app.html" %}
+{% load static %}
+{% block title %}
+  {% if document_kind == 'invoice' %}Facture{% elif document_kind == 'purchase_order' %}Bon de commande{% elif document_kind == 'partnership' %}Convention de partenariat{% elif document_kind == 'service_contract' %}Convention de prestation{% else %}Document{% endif %} — Live preview
+{% endblock %}
+{% block extra_head %}
+{{ default_lines|json_script:"bridge-default-lines" }}
+{{ default_convention_articles|json_script:"bridge-convention-defaults" }}
+{% if edit_payload %}{{ edit_payload|json_script:"bridge-edit-draft" }}{% endif %}
+<script src="https://cdn.jsdelivr.net/npm/signature_pad@4.2.0/dist/signature_pad.umd.min.js"></script>
+{% endblock %}
+{% block content %}
+<div class="max-w-[1600px] mx-auto space-y-4" x-data="documentBuilder('{{ document_kind|escapejs }}', {% if document_locked %}true{% else %}false{% endif %})" x-init="init()">
+  <header class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold text-navy flex flex-wrap items-center gap-2">
+        {% if edit_payload %}Modifier le document{% else %}<span x-text="title"></span>{% endif %}
+        <template x-if="readonly">
+          <span class="inline-flex items-center gap-1 rounded-full bg-slate-100 border border-slate-200 px-2.5 py-0.5 text-xs font-semibold text-slate-600">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            Verrouillé
+          </span>
+        </template>
+      </h1>
+      <p class="text-sm text-slate-500 mt-1" x-show="!readonly">Live Preview Builder — champs à gauche, rendu à droite.</p>
+      <p class="text-sm text-amber-800 mt-1 font-medium" x-show="readonly">Document payé ou signé : consultation seule, aucune modification possible.</p>
+    </div>
+    <div class="flex gap-2">
+      <button type="button" @click="save()" class="rounded-xl bg-navy text-white font-semibold px-4 py-2 text-sm hover:bg-navy/90 disabled:opacity-40 disabled:cursor-not-allowed" :disabled="readonly || saving" x-text="saving ? 'Enregistrement…' : 'Enregistrer'"></button>
+    </div>
+  </header>
+  <div class="grid lg:grid-cols-2 gap-6 items-start">
+    <div class="rounded-2xl border border-slate-200 bg-white p-6 text-sm max-h-[calc(100vh-8rem)] overflow-y-auto shadow-sm">
+      <fieldset :disabled="readonly" class="border-0 p-0 m-0 min-w-0 space-y-4 disabled:opacity-[0.92]">
+      <div class="grid gap-3">
+        <label class="block">
+          <span class="text-xs uppercase tracking-wider text-slate-500">Partenaire</span>
+          <select x-model="draft.partner_id" class="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-navy">
+            <option value="">—</option>
+            {% for p in partners %}
+            <option value="{{ p.pk }}">{{ p.name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <div class="grid sm:grid-cols-2 gap-3">
+          <label class="block"><span class="text-xs uppercase text-slate-500">Date émission</span>
+            <input type="date" x-model="draft.issue_date" class="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-navy"></label>
+          <template x-if="kind === 'invoice'">
+            <label class="block"><span class="text-xs uppercase text-slate-500">Échéance</span>
+              <input type="date" x-model="draft.due_date" class="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-navy"></label>
+          </template>
+          <template x-if="kind === 'purchase_order'">
+            <label class="block"><span class="text-xs uppercase text-slate-500">Livraison</span>
+              <input type="date" x-model="draft.delivery_date" class="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-navy"></label>
+          </template>
+        </div>
+        <div class="grid sm:grid-cols-2 gap-3" x-show="kind === 'invoice' || kind === 'purchase_order'">
+          <label class="block"><span class="text-xs uppercase text-slate-500">Remise %</span>
+            <input type="number" step="0.01" x-model="draft.discount_percent" class="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-navy"></label>
+          <label class="block"><span class="text-xs uppercase text-slate-500">TVA %</span>
+            <input type="number" step="0.01" x-model="draft.vat_rate" class="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-navy"></label>
+        </div>
+      </div>
+      <template x-if="kind === 'service_contract' || kind === 'partnership'">
+        <div class="space-y-3 border-t border-slate-200 pt-4">
+          <label class="block"><span class="text-xs uppercase text-slate-500">Titre du document</span>
+            <input type="text" x-model="draft.convention_title" class="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-navy"></label>
+          <label class="block"><span class="text-xs uppercase text-slate-500">Lieu (signature)</span>
+            <input type="text" x-model="draft.convention_place" class="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-navy"></label>
+          <div class="flex justify-between items-center gap-2">
+            <p class="text-xs text-slate-400">Articles — titre + corps</p>
+            <button type="button" @click="addConventionArticle()" class="text-bridge-green text-xs font-semibold hover:underline shrink-0">+ Article</button>
+          </div>
+          <template x-for="(art, idx) in draft.convention_articles" :key="idx">
+            <div class="rounded-xl border border-slate-200 p-3 space-y-2 bg-slate-50/80">
+              <div class="flex justify-end" x-show="draft.convention_articles.length > 1">
+                <button type="button" @click="removeConventionArticle(idx)" class="text-red-600 text-xs font-medium">Retirer</button>
+              </div>
+              <input type="text" x-model="art.title" class="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs text-navy" placeholder="Titre">
+              <textarea x-model="art.body" rows="3" class="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs text-navy" placeholder="Texte"></textarea>
+            </div>
+          </template>
+        </div>
+      </template>
+      <div x-show="kind === 'invoice' || kind === 'purchase_order'" class="space-y-3 border-t border-slate-200 pt-4">
+        <div class="flex justify-between items-center">
+          <span class="text-xs uppercase tracking-wider text-slate-500">Lignes</span>
+          <button type="button" @click="addLine()" class="text-bridge-green text-xs font-semibold hover:underline">+ Ligne</button>
+        </div>
+        <template x-for="(line, idx) in draft.lines" :key="idx">
+          <div class="rounded-xl border border-slate-200 p-3 grid gap-2 sm:grid-cols-6 bg-slate-50/80">
+            <input x-model="line.reference" placeholder="Réf" class="sm:col-span-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs text-navy">
+            <input x-model="line.designation" placeholder="Désignation" class="sm:col-span-2 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs text-navy">
+            <input type="number" step="0.001" x-model="line.quantity" placeholder="Qté" class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs text-navy">
+            <input type="number" step="0.01" x-model="line.unit_price" placeholder="PU" class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs text-navy">
+            <button type="button" @click="removeLine(idx)" class="text-red-600 text-xs font-medium">Retirer</button>
+          </div>
+        </template>
+      </div>
+      <div class="space-y-2 border-t border-slate-200 pt-4 text-xs">
+        <p class="text-slate-500 font-semibold uppercase tracking-wider">Modalité de paiement</p>
+        <div class="rounded-xl border border-slate-200 bg-slate-50/80 p-3 space-y-2">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="radio" name="pay_mod" value="bank" x-model="draft.payment_modality" class="text-bridge-green border-slate-300">
+            <span>Compte bancaire (virement)</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="radio" name="pay_mod" value="mobile_money" x-model="draft.payment_modality" class="text-bridge-green border-slate-300">
+            <span>Mobile Money</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="radio" name="pay_mod" value="moov_flooz" x-model="draft.payment_modality" class="text-bridge-green border-slate-300">
+            <span>Moov Money / Flooz</span>
+          </label>
+        </div>
+        <template x-if="draft.payment_modality === 'bank'">
+          <div>
+            <label class="block text-slate-500 mt-2">Coordonnées bancaires (RIB / IBAN)</label>
+            <textarea x-model="draft.bank_details" rows="3" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-navy"></textarea>
+          </div>
+        </template>
+        <template x-if="draft.payment_modality === 'mobile_money' || draft.payment_modality === 'moov_flooz'">
+          <p class="text-[11px] text-slate-400 mt-1">Précisez le numéro ou l’identifiant de réception dans les conditions de paiement ci-dessous.</p>
+        </template>
+        <label class="block text-slate-500 mt-2">Conditions de paiement (détail, délais, numéro wallet…)</label>
+        <textarea x-model="draft.payment_terms" rows="2" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-navy"></textarea>
+        <template x-if="kind === 'purchase_order'">
+          <div>
+            <label class="block text-slate-500 mt-2">Conditions livraison</label>
+            <textarea x-model="draft.delivery_terms" rows="2" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-navy"></textarea>
+          </div>
+        </template>
+      </div>
+      <template x-if="!readonly && (kind === 'service_contract' || kind === 'partnership' || kind === 'purchase_order')">
+        <div class="space-y-2 border-t border-slate-200 pt-4">
+          <p class="text-slate-500 font-semibold uppercase tracking-wider text-xs">Signature électronique</p>
+          <template x-if="kind === 'service_contract'">
+            <p class="text-[11px] text-slate-400">Signez ci-dessous (souris ou doigt). Sur le PDF, elle apparaît sous « Le Prestataire ».</p>
+          </template>
+          <template x-if="kind === 'partnership'">
+            <p class="text-[11px] text-slate-400">Signez ci-dessous. Sur le PDF, elle apparaît sous « Le Partenaire ».</p>
+          </template>
+          <template x-if="kind === 'purchase_order'">
+            <p class="text-[11px] text-slate-400">Signez ci-dessous (souris ou doigt). Elle sera intégrée au PDF.</p>
+          </template>
+          <div class="rounded-xl border border-slate-200 bg-white overflow-hidden w-full max-w-md">
+            <canvas x-ref="sigCanvas" class="w-full touch-none block" style="height:160px;"></canvas>
+          </div>
+          <button type="button" class="text-xs font-semibold text-slate-600 border border-slate-200 rounded-lg px-3 py-1.5 hover:bg-slate-50" @click="clearSignature()">Effacer la signature</button>
+        </div>
+      </template>
+      </fieldset>
+      <template x-if="readonly && (kind === 'service_contract' || kind === 'partnership' || kind === 'purchase_order') && draft.signature_image">
+        <div class="border-t border-slate-200 pt-4 mt-4">
+          <p class="text-xs font-semibold text-slate-500">Signature enregistrée</p>
+          <img :src="draft.signature_image" alt="" class="mt-2 max-w-md max-h-36 object-contain border border-slate-100 rounded-lg bg-white p-2">
+        </div>
+      </template>
+    </div>
+    <div class="rounded-2xl border border-slate-200 bg-slate-100/90 overflow-hidden shadow-inner flex flex-col min-h-[480px]">
+      <div class="bg-navy text-white text-xs px-3 py-2 flex flex-wrap items-center gap-x-3 gap-y-2 shrink-0">
+        <span class="font-medium">Aperçu (format A4)</span>
+        <span class="text-white/70" x-show="previewLoading">Mise à jour…</span>
+        <div class="flex flex-wrap items-center gap-2 sm:ml-auto" title="Largeur d’affichage de l’aperçu (le PDF exporté reste en A4)">
+          <button type="button" @click="nudgePreviewZoom(-0.1)" class="rounded-md bg-white/10 hover:bg-white/20 px-2 py-1 font-bold leading-none text-sm disabled:opacity-40" :disabled="previewZoom <= previewZoomMin + 0.001">−</button>
+          <input type="range" class="w-[100px] sm:w-36 h-1.5 cursor-pointer accent-sky-400 rounded-full bg-white/25 appearance-none" :min="previewZoomMin" :max="previewZoomMax" step="0.05" x-model.number="previewZoom" aria-label="Zoom aperçu">
+          <button type="button" @click="nudgePreviewZoom(0.1)" class="rounded-md bg-white/10 hover:bg-white/20 px-2 py-1 font-bold leading-none text-sm disabled:opacity-40" :disabled="previewZoom >= previewZoomMax - 0.001">+</button>
+          <span class="tabular-nums text-white/90 min-w-[2.75rem]" x-text="Math.round(previewZoom * 100) + '%'"></span>
+          <button type="button" @click="resetPreviewZoom()" class="rounded-md border border-white/25 px-2 py-0.5 text-[11px] font-semibold hover:bg-white/10">100%</button>
+        </div>
+      </div>
+      <div class="flex-1 flex justify-center items-start px-3 py-4 sm:px-6 sm:py-6 overflow-auto min-h-0">
+        <div
+          class="bg-white shadow-xl rounded-md border border-slate-200/90 overflow-x-hidden overflow-y-visible mx-auto shrink-0 box-border transition-[width] duration-150 ease-out"
+          :style="previewFrameWidthStyle()"
+        >
+          <iframe
+            x-ref="previewFrame"
+            class="w-full min-h-[680px] max-w-full bg-white border-0 block mx-auto"
+            :srcdoc="previewHtml"
+            title="Aperçu"
+            @load="scheduleFitPreviewIframe()"
+          ></iframe>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+function documentBuilder(kind, lockedInitial) {
+  const defaultLines = JSON.parse(document.getElementById('bridge-default-lines').textContent);
+  const conventionDefaults = JSON.parse(document.getElementById('bridge-convention-defaults').textContent);
+  const titles = {
+    invoice: 'Nouvelle facture',
+    purchase_order: 'Nouveau bon de commande',
+    service_contract: 'Nouvelle convention de prestation',
+    partnership: 'Nouvelle convention de partenariat',
+  };
+  return {
+    kind,
+    title: titles[kind] || 'Document',
+    readonly: !!lockedInitial,
+    editDocumentId: null,
+    saving: false,
+    previewLoading: false,
+    previewHtml: '<p class="p-6 text-slate-500 text-sm">Chargement…</p>',
+    /** Largeur aperçu : 1 = 21 cm (pleine largeur A4 à l’écran). */
+    previewZoom: 1,
+    previewZoomMin: 0.5,
+    previewZoomMax: 1.35,
+    _sigPad: null,
+    _t: null,
+    _fitRafT: null,
+    draft: {
+      kind,
+      partner_id: '',
+      issue_date: new Date().toISOString().slice(0, 10),
+      due_date: '',
+      delivery_date: '',
+      discount_percent: '0',
+      vat_rate: '18',
+      payment_modality: 'bank',
+      payment_terms: 'Paiement selon conditions convenues.',
+      delivery_terms: '',
+      bank_details: 'IBAN : {{ company_config.iban|default:""|escapejs }}\nBIC : {{ company_config.bic|default:""|escapejs }}',
+      closing_message: 'Merci pour votre confiance !',
+      convention_title: {% if document_kind == 'partnership' %}'CONVENTION DE PARTENARIAT'{% elif document_kind == 'service_contract' %}'CONTRAT DE PRESTATION DE SERVICES'{% else %}''{% endif %},
+      convention_place: 'Cotonou, Bénin',
+      convention_articles: JSON.parse(JSON.stringify(conventionDefaults)),
+      lines: defaultLines.map((l) => ({ ...l })),
+      signature_image: '',
+    },
+    totalTtcDraft() {
+      if (this.kind !== 'invoice' && this.kind !== 'purchase_order') return '';
+      let sub = 0;
+      for (const l of this.draft.lines || []) {
+        sub += (Number(l.quantity) || 0) * (Number(l.unit_price) || 0);
+      }
+      const d = Number(this.draft.discount_percent) || 0;
+      const v = Number(this.draft.vat_rate) || 0;
+      const disc = sub * (d / 100);
+      const net = sub - disc;
+      const vat = net * (v / 100);
+      return (net + vat).toFixed(2);
+    },
+    init() {
+      const ed = document.getElementById('bridge-edit-draft');
+      if (ed) {
+        const p = JSON.parse(ed.textContent);
+        this.editDocumentId = p.document_id;
+        this.readonly = !!p.locked;
+        this.draft.partner_id = String(p.partner_id);
+        this.draft.issue_date = (p.issue_date || '').slice(0, 10);
+        this.draft.due_date = (p.due_date || '').slice(0, 10);
+        this.draft.delivery_date = (p.delivery_date || '').slice(0, 10);
+        this.draft.discount_percent = String(p.discount_percent);
+        this.draft.vat_rate = String(p.vat_rate);
+        this.draft.payment_modality = p.payment_modality || 'bank';
+        this.draft.payment_terms = p.payment_terms || '';
+        this.draft.delivery_terms = p.delivery_terms || '';
+        this.draft.bank_details = p.bank_details || '';
+        this.draft.closing_message = p.closing_message || 'Merci pour votre confiance !';
+        this.draft.convention_title = p.convention_title || '';
+        this.draft.convention_place = p.convention_place || 'Cotonou, Bénin';
+        this.draft.convention_articles = (p.convention_articles && p.convention_articles.length)
+          ? JSON.parse(JSON.stringify(p.convention_articles))
+          : JSON.parse(JSON.stringify(conventionDefaults));
+        this.draft.lines = (p.lines && p.lines.length)
+          ? p.lines.map((l) => ({ ...l }))
+          : defaultLines.map((l) => ({ ...l }));
+        this.draft.signature_image = p.signature_image || '';
+      }
+      this.refreshPreview();
+      this.$watch('draft', () => this.debouncedPreview(), { deep: true });
+      this.$watch('previewZoom', () => this.scheduleFitPreviewIframe());
+      this._onPreviewResize = () => this.scheduleFitPreviewIframe();
+      window.addEventListener('resize', this._onPreviewResize);
+      this.$nextTick(() => this.setupSignaturePad());
+    },
+    setupSignaturePad() {
+      if (this.readonly) return;
+      if (!['service_contract', 'partnership', 'purchase_order'].includes(this.kind)) return;
+      const canvas = this.$refs.sigCanvas;
+      if (!canvas || typeof SignaturePad === 'undefined') return;
+      const ratio = Math.max(window.devicePixelRatio || 1, 1);
+      const w = canvas.offsetWidth || 320;
+      const h = canvas.offsetHeight || 160;
+      canvas.width = w * ratio;
+      canvas.height = h * ratio;
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.scale(ratio, ratio);
+      if (this._sigPad) {
+        this._sigPad.clear();
+        this._sigPad = null;
+      }
+      this._sigPad = new SignaturePad(canvas, {
+        backgroundColor: 'rgb(255,255,255)',
+        penColor: 'rgb(0,31,63)',
+      });
+      this._sigPad.addEventListener('endStroke', () => {
+        if (!this._sigPad.isEmpty()) this.draft.signature_image = this._sigPad.toDataURL('image/png');
+        else this.draft.signature_image = '';
+        this.refreshPreview();
+      });
+      if (this.draft.signature_image) {
+        try { this._sigPad.fromDataURL(this.draft.signature_image); } catch (e) {}
+      }
+    },
+    clearSignature() {
+      if (this._sigPad) this._sigPad.clear();
+      this.draft.signature_image = '';
+      this.refreshPreview();
+    },
+    nudgePreviewZoom(delta) {
+      const z = Math.round((Number(this.previewZoom) + delta) * 100) / 100;
+      this.previewZoom = Math.min(this.previewZoomMax, Math.max(this.previewZoomMin, z));
+    },
+    resetPreviewZoom() {
+      this.previewZoom = 1;
+    },
+    previewFrameWidthStyle() {
+      const z = Math.min(this.previewZoomMax, Math.max(this.previewZoomMin, Number(this.previewZoom) || 1));
+      const cm = (21 * z).toFixed(2);
+      return { width: `min(100%, ${cm}cm)` };
+    },
+    /** Adapte le HTML du PDF dans l’iframe à la largeur disponible (évite le débordement horizontal). */
+    scheduleFitPreviewIframe() {
+      clearTimeout(this._fitRafT);
+      this._fitRafT = setTimeout(() => {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => this.fitPreviewToIframe());
+        });
+      }, 40);
+    },
+    fitPreviewToIframe() {
+      const iframe = this.$refs.previewFrame;
+      if (!iframe) return;
+      let doc;
+      try {
+        doc = iframe.contentDocument;
+      } catch (e) {
+        return;
+      }
+      if (!doc || !doc.body) return;
+
+      const body = doc.body;
+      const root = doc.documentElement;
+
+      iframe.style.height = '';
+      body.style.transform = '';
+      body.style.transformOrigin = '';
+      body.style.width = '';
+      root.style.overflowX = '';
+      void iframe.offsetHeight;
+
+      const cw = iframe.clientWidth;
+      if (!cw) return;
+
+      let contentW = Math.max(body.scrollWidth, root.scrollWidth, body.offsetWidth, root.offsetWidth);
+      for (let i = 0; i < body.children.length; i++) {
+        const el = body.children[i];
+        const ew = el.scrollWidth || el.offsetWidth || 0;
+        if (ew > contentW) contentW = ew;
+      }
+
+      const pad = 10;
+      const minScale = 0.38;
+
+      if (contentW <= cw + 2) {
+        return;
+      }
+
+      const scale = Math.max(minScale, Math.min(1, (cw - pad) / contentW));
+      body.style.transformOrigin = 'top left';
+      body.style.transform = `scale(${scale})`;
+      root.style.overflowX = 'hidden';
+    },
+    getCsrf() {
+      return document.querySelector('meta[name=csrf-token]')?.getAttribute('content') || '';
+    },
+    debouncedPreview() {
+      clearTimeout(this._t);
+      this._t = setTimeout(() => this.refreshPreview(), 280);
+    },
+    async refreshPreview() {
+      this.previewLoading = true;
+      try {
+        const body = JSON.parse(JSON.stringify(this.draft));
+        body.kind = this.kind;
+        delete body.document_id;
+        const res = await fetch('{% url "documents:document-preview" %}', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': this.getCsrf(),
+          },
+          body: JSON.stringify(body),
+        });
+        const html = await res.text();
+        this.previewHtml = html;
+      } catch (e) {
+        this.previewHtml = '<p class="p-4 text-red-600 text-sm">Erreur aperçu</p>';
+      } finally {
+        this.previewLoading = false;
+        this.scheduleFitPreviewIframe();
+      }
+    },
+    addLine() {
+      this.draft.lines.push({ reference: '', designation: '', quantity: '1', unit_price: '0' });
+    },
+    removeLine(i) {
+      this.draft.lines.splice(i, 1);
+      if (!this.draft.lines.length) this.addLine();
+    },
+    addConventionArticle() {
+      this.draft.convention_articles.push({ title: '', body: '' });
+    },
+    removeConventionArticle(i) {
+      this.draft.convention_articles.splice(i, 1);
+      if (!this.draft.convention_articles.length) {
+        this.draft.convention_articles.push({ title: '', body: '' });
+      }
+    },
+    async save() {
+      if (this.readonly) return;
+      if (!this.draft.partner_id) {
+        alert('Choisissez un partenaire.');
+        return;
+      }
+      this.saving = true;
+      try {
+        const body = JSON.parse(JSON.stringify(this.draft));
+        body.kind = this.kind;
+        if (this.editDocumentId) body.document_id = this.editDocumentId;
+        if (this.kind === 'invoice' || this.kind === 'purchase_order') {
+          body.client_total_ttc = this.totalTtcDraft();
+        }
+        if (this._sigPad && !this._sigPad.isEmpty()) {
+          body.signature_image = this._sigPad.toDataURL('image/png');
+        } else {
+          body.signature_image = this.draft.signature_image || '';
+        }
+        const res = await fetch('{% url "documents:document-save" %}', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': this.getCsrf(),
+          },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || ('Erreur ' + res.status));
+        window.location.href = data.redirect_url || '{% url "documents:document-list" %}';
+      } catch (e) {
+        alert('Échec enregistrement : ' + e.message);
+      } finally {
+        this.saving = false;
+      }
+    },
+  };
+}
+</script>
+{% endblock %}

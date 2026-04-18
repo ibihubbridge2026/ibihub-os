@@ -1,0 +1,45 @@
+{% extends "ibihub/base_app.html" %}
+{% load static %}
+{% block title %}Create Document — ibihub Bridge OS{% endblock %}
+{% block content %}
+<div class="max-w-6xl mx-auto space-y-8">
+  <header>
+    <h1 class="text-2xl font-extrabold tracking-tight text-navy">Create Document</h1>
+    <p class="text-sm text-slate-500 mt-1">Choisissez un type de document à créer.</p>
+  </header>
+  <div class="grid sm:grid-cols-2 xl:grid-cols-4 gap-5">
+    <article class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card hover:shadow-lg hover:border-bridge-green/40 transition flex flex-col">
+      <div class="rounded-lg border border-slate-100 bg-slate-50 flex items-center justify-center h-28 overflow-hidden">
+        <img src="{% static 'branding/img-facture.png' %}" alt="" class="max-h-full rounded-xl w-full object-contain object-center p-1">
+      </div>
+      <h3 class="mt-4 font-bold text-navy">Facture</h3>
+      <p class="mt-1 text-xs text-slate-500 leading-relaxed flex-1">Factures professionnelles avec calculs de taxes.</p>
+      <a href="{% url 'documents:document-new' 'invoice' %}" class="mt-4 inline-flex justify-center rounded-xl bg-navy px-4 py-2.5 text-xs font-bold text-white shadow hover:bg-navy/90 transition">Créer</a>
+    </article>
+    <article class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card hover:shadow-lg hover:border-bridge-green/40 transition flex flex-col">
+      <div class="rounded-lg border border-slate-100 bg-slate-50 flex items-center justify-center h-28 overflow-hidden p-2">
+        <img src="{% static 'branding/doc-type-bon-commande.svg' %}" alt="" class="max-h-24 w-auto object-contain">
+      </div>
+      <h3 class="mt-4 font-bold text-navy">Bon de commande</h3>
+      <p class="mt-1 text-xs text-slate-500 leading-relaxed flex-1">Bons de commande détaillés par ligne.</p>
+      <a href="{% url 'documents:document-new' 'purchase_order' %}" class="mt-4 inline-flex justify-center rounded-xl bg-navy px-4 py-2.5 text-xs font-bold text-white shadow hover:bg-navy/90 transition">Créer</a>
+    </article>
+    <article class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card hover:shadow-lg hover:border-bridge-green/40 transition flex flex-col">
+      <div class="rounded-lg border border-slate-100 bg-slate-50 flex items-center justify-center h-28 overflow-hidden">
+        <img src="{% static 'branding/img-prestation.jpeg' %}" alt="" class="max-h-full w-full object-cover object-center">
+      </div>
+      <h3 class="mt-4 font-bold text-navy">Convention de prestation</h3>
+      <p class="mt-1 text-xs text-slate-500 leading-relaxed flex-1">Contrats de prestation de services.</p>
+      <a href="{% url 'documents:document-new' 'service_contract' %}" class="mt-4 inline-flex justify-center rounded-xl bg-navy px-4 py-2.5 text-xs font-bold text-white shadow hover:bg-navy/90 transition">Créer</a>
+    </article>
+    <article class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card hover:shadow-lg hover:border-bridge-green/40 transition flex flex-col">
+      <div class="rounded-lg border border-slate-100 bg-slate-50 flex items-center justify-center h-28 overflow-hidden">
+        <img src="{% static 'branding/img-partenariat.jpg' %}" alt="" class="max-h-full w-full object-cover object-center">
+      </div>
+      <h3 class="mt-4 font-bold text-navy">Convention de partenariat</h3>
+      <p class="mt-1 text-xs text-slate-500 leading-relaxed flex-1">Conventions de partenariat structurées.</p>
+      <a href="{% url 'documents:document-new' 'partnership' %}" class="mt-4 inline-flex justify-center rounded-xl bg-navy px-4 py-2.5 text-xs font-bold text-white shadow hover:bg-navy/90 transition">Créer</a>
+    </article>
+  </div>
+</div>
+{% endblock %}

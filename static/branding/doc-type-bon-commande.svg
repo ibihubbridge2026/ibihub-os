@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="100" viewBox="0 0 160 100" fill="none">
+  <rect width="160" height="100" rx="10" fill="#f1f5f9"/>
+  <rect x="18" y="14" width="124" height="72" rx="6" fill="#fff" stroke="#001f3f" stroke-width="2"/>
+  <rect x="28" y="28" width="72" height="6" rx="2" fill="#00c853" opacity="0.85"/>
+  <rect x="28" y="40" width="104" height="4" rx="1" fill="#cbd5e1"/>
+  <rect x="28" y="48" width="96" height="4" rx="1" fill="#cbd5e1"/>
+  <rect x="28" y="56" width="88" height="4" rx="1" fill="#cbd5e1"/>
+  <rect x="28" y="68" width="40" height="10" rx="2" fill="#001f3f" opacity="0.9"/>
+  <text x="80" y="94" text-anchor="middle" fill="#64748b" font-family="system-ui,sans-serif" font-size="8" font-weight="600">BON DE COMMANDE</text>
+</svg>

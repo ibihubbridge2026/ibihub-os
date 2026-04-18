@@ -1,0 +1,176 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr" class="h-full">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>{% block title %}ibihub Bridge OS{% endblock %}</title>
+  <link rel="icon" type="image/png" href="{% static 'branding/ibihub-logo.png' %}">
+  <link rel="apple-touch-icon" href="{% static 'branding/ibihub-logo.png' %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            navy: { DEFAULT: '#001f3f', deep: '#001529' },
+            bridge: { green: '#00c853', lime: '#7bed9f' },
+          },
+          boxShadow: {
+            glass: '0 8px 40px rgba(0, 31, 63, 0.25)',
+            card: '0 4px 24px rgba(15, 23, 42, 0.08)',
+          },
+        },
+      },
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.3/dist/cdn.min.js"></script>
+  <script defer src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+  <style>
+    [x-cloak] { display: none !important; }
+    .circuit-bg {
+      background-color: #001f3f;
+      background-image:
+        radial-gradient(circle at 12% 18%, rgba(0, 200, 83, 0.08) 0%, transparent 42%),
+        radial-gradient(circle at 88% 72%, rgba(100, 180, 255, 0.12) 0%, transparent 45%),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='none' stroke='%232a4a6e' stroke-width='0.55' opacity='0.45'%3E%3Cpath d='M8 24h52v28H8zM100 88h52v52h-52z'/%3E%3Ccircle cx='22' cy='38' r='2' fill='%2300c853' opacity='0.35'/%3E%3Ccircle cx='126' cy='114' r='2' fill='%2364b4ff' opacity='0.35'/%3E%3Cpath d='M60 38h88M40 60v72M120 24v40'/%3E%3C/g%3E%3C/svg%3E");
+    }
+    .glass-panel {
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.55);
+    }
+    .glass-topbar {
+      background: rgba(248, 250, 252, 0.88);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(226, 232, 240, 0.9);
+    }
+    .nav-item {
+      display: flex; align-items: center; gap: 0.75rem; border-radius: 0.75rem; padding: 0.625rem 0.75rem;
+      font-size: 0.875rem; font-weight: 500; color: #475569; transition: background .15s, color .15s;
+    }
+    .nav-item:hover { background: #f1f5f9; color: #001f3f; }
+    .nav-item-active {
+      display: flex; align-items: center; gap: 0.75rem; border-radius: 0.75rem; padding: 0.625rem 0.75rem;
+      font-size: 0.875rem; font-weight: 600; color: #001f3f; background: #f1f5f9;
+      border-left: 3px solid #00c853; box-shadow: 0 1px 2px rgba(0,0,0,.05);
+    }
+  </style>
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="h-full circuit-bg font-sans antialiased text-slate-800">
+  <div class="h-full flex flex-col min-h-0" x-data="{ sidebarOpen: false, userMenuOpen: false }" @keydown.escape.window="sidebarOpen = false; userMenuOpen = false">
+    <header class="lg:hidden shrink-0 glass-topbar rounded-none border-x-0 border-t-0 flex items-center justify-between px-3 py-2.5 gap-3 z-30 my-2 mx-2 rounded-xl">
+      <button type="button" class="rounded-lg p-2 text-navy hover:bg-slate-100" @click="sidebarOpen = true" aria-label="Ouvrir le menu">
+        <i data-lucide="menu" class="w-6 h-6"></i>
+      </button>
+      <img src="{% static 'branding/ibihub-logo.png' %}" alt="ibihub Bridge" class="h-9 w-auto">
+      <span class="w-10"></span>
+    </header>
+    <div x-show="sidebarOpen" x-transition.opacity class="lg:hidden fixed inset-0 z-[60] bg-black/50" x-cloak @click="sidebarOpen = false"></div>
+    <div class="flex flex-1 min-h-0 gap-0 lg:gap-1 p-2 lg:p-4 pt-0 lg:pt-4">
+      <aside
+        class="fixed lg:static inset-y-0 left-0 z-[70] w-[min(280px,88vw)] lg:w-[260px] shrink-0 flex flex-col rounded-2xl bg-white shadow-card border border-slate-200/80 overflow-hidden transition-transform duration-200 ease-out lg:translate-x-0"
+        :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
+      >
+        <div class="p-4 lg:p-5 border-b border-slate-100 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-3 min-w-0">
+            <img src="{% static 'branding/ibihub-logo.png' %}" alt="" class="h-16 w-auto shrink-0 rounded-lg ring-1 ring-slate-100">
+            <div class="min-w-0">
+              <p class="text-sm font-bold text-navy leading-tight truncate">IBIHUB BRIDGE OS</p>
+            </div>
+          </div>
+          <button type="button" class="lg:hidden rounded-lg p-1.5 text-slate-500 hover:bg-slate-100" @click="sidebarOpen = false" aria-label="Fermer">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <nav class="flex-1 p-3 space-y-0.5 overflow-y-auto">
+          {% with n=request.resolver_match.url_name ns=request.resolver_match.namespace %}
+          <a href="{% url 'documents:dashboard' %}" @click="sidebarOpen=false" class="{% if ns == 'documents' and n == 'dashboard' %}nav-item-active{% else %}nav-item{% endif %}">
+            <i data-lucide="layout-dashboard" class="w-5 h-5 shrink-0 text-navy/70"></i>
+            Dashboard
+          </a>
+          <a href="{% url 'documents:document-create-hub' %}" @click="sidebarOpen=false" class="{% if ns == 'documents' and n == 'document-create-hub' %}nav-item-active{% else %}nav-item{% endif %}">
+            <i data-lucide="file-plus-2" class="w-5 h-5 shrink-0 text-navy/70"></i>
+            Create Document
+          </a>
+          <a href="{% url 'documents:document-list' %}" @click="sidebarOpen=false" class="{% if ns == 'documents' and n == 'document-list' %}nav-item-active{% else %}nav-item{% endif %}">
+            <i data-lucide="files" class="w-5 h-5 shrink-0 text-navy/70"></i>
+            All Documents
+          </a>
+          <a href="{% url 'partners:list' %}" @click="sidebarOpen=false" class="{% if ns == 'partners' %}nav-item-active{% else %}nav-item{% endif %}">
+            <i data-lucide="users" class="w-5 h-5 shrink-0 text-navy/70"></i>
+            Partners
+          </a>
+          <a href="{% url 'documents:company-settings' %}" @click="sidebarOpen=false" class="{% if ns == 'documents' and n == 'company-settings' %}nav-item-active{% else %}nav-item{% endif %}">
+            <i data-lucide="building-2" class="w-5 h-5 shrink-0 text-navy/70"></i>
+            Company Config
+          </a>
+          <a href="/admin/" @click="sidebarOpen=false" class="nav-item">
+            <i data-lucide="shield" class="w-5 h-5 shrink-0 text-navy/70"></i>
+            Super admin
+          </a>
+          {% endwith %}
+        </nav>
+        <div class="p-3 border-t border-slate-100 shrink-0">
+          <p class="text-[10px] uppercase tracking-wider text-slate-400 px-1 mb-1">Session</p>
+          {% if request.user.is_authenticated %}
+          <p class="text-xs font-medium text-navy truncate px-1 mb-2">{{ request.user.get_username }}</p>
+          <form action="{% url 'documents:logout' %}" method="post">
+            {% csrf_token %}
+            <button type="submit" class="nav-item w-full justify-center text-red-600 hover:bg-red-50 hover:text-red-700 font-semibold text-sm border border-red-100 rounded-xl">
+              Déconnexion
+            </button>
+          </form>
+          {% endif %}
+        </div>
+      </aside>
+      <div class="flex-1 flex flex-col min-w-0 min-h-0 gap-2 lg:gap-3 relative isolate">
+        <header class="relative z-[100] glass-topbar rounded-2xl shadow-sm px-3 sm:px-4 py-2.5 flex flex-wrap items-center gap-3 shrink-0">
+          <form action="{% url 'documents:document-list' %}" method="get" class="flex-1 min-w-0 max-w-xl flex items-center gap-2 rounded-xl bg-white border border-slate-200 px-3 py-2">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 shrink-0"></i>
+            <input type="search" name="q" value="{{ request.GET.q }}" placeholder="Rechercher…" class="flex-1 min-w-0 bg-transparent text-sm outline-none placeholder:text-slate-400">
+          </form>
+          <div class="relative ml-auto z-[110]" @click.outside="userMenuOpen = false">
+            <button type="button" class="flex items-center gap-2 rounded-full border border-slate-200 bg-white pl-1 pr-2 py-1 hover:bg-slate-50" @click="userMenuOpen = !userMenuOpen" :aria-expanded="userMenuOpen">
+              <span class="flex h-8 w-8 items-center justify-center rounded-full bg-navy text-[10px] font-bold text-white">{{ request.user.username|default:'?'|slice:':2'|upper }}</span>
+              <i data-lucide="chevron-down" class="w-4 h-4 text-slate-500 transition-transform" :class="userMenuOpen && 'rotate-180'"></i>
+            </button>
+            <div
+              x-show="userMenuOpen"
+              x-transition
+              x-cloak
+              class="absolute right-0 mt-2 w-56 rounded-xl border border-slate-200 bg-white py-1 shadow-xl ring-1 ring-black/5 text-sm z-[120]"
+            >
+              <p class="px-3 py-2 text-xs text-slate-500 border-b border-slate-100 truncate">{{ request.user.get_username }}</p>
+              <a href="{% url 'documents:company-settings' %}" class="block px-3 py-2 text-navy hover:bg-slate-50">Company Config</a>
+              <a href="/admin/" class="block px-3 py-2 text-navy hover:bg-slate-50">Super admin</a>
+            </div>
+          </div>
+        </header>
+        <div class="relative z-0 flex-1 min-h-0 overflow-y-auto rounded-2xl glass-panel shadow-glass p-4 sm:p-6 lg:p-8">
+          {% if messages %}
+            <div class="mb-5 space-y-2">
+              {% for message in messages %}
+                <div class="rounded-xl border border-emerald-200/80 bg-emerald-50/90 px-4 py-2 text-sm text-emerald-900">{{ message }}</div>
+              {% endfor %}
+            </div>
+          {% endif %}
+          {% block content %}{% endblock %}
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    window.addEventListener('load', function () {
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    });
+  </script>
+</body>
+</html>

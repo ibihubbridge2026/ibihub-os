@@ -1,0 +1,38 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr" class="h-full">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Connexion — ibihub Bridge OS</title>
+  <link rel="icon" type="image/png" href="{% static 'branding/ibihub-logo.png' %}">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: { colors: { navy: '#001f3f', 'bridge-green': '#00c853' } } } };
+  </script>
+</head>
+<body class="h-full bg-navy flex items-center justify-center p-6">
+  <div class="w-full max-w-md rounded-3xl border border-white/10 bg-white/5 backdrop-blur-xl p-8 shadow-2xl">
+    <div class="text-center mb-8">
+      <img src="{% static 'branding/ibihub-logo-white.png' %}" alt="" class="mx-auto rounded-xl" style="max-width: 200px;">
+      <p class="text-sm text-white mt-1">Plateforme interne — connexion staff</p>
+    </div>
+    <form method="post" action="" class="space-y-4">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="text-sm text-red-300">{{ form.non_field_errors }}</div>
+      {% endif %}
+      <div>
+        <label class="block text-xs uppercase tracking-wider text-white mb-4">Identifiant</label>
+        <input type="text" name="username" autofocus required class="w-full rounded-xl bg-navy/80 border border-white/15 px-4 py-2.5 text-sm text-white focus:ring-2 focus:ring-bridge-green focus:border-transparent">
+      </div>
+      <div style="margin-top: 20px;">
+        <label class="block text-xs uppercase tracking-wider text-white mb-4">Mot de passe</label>
+        <input type="password" name="password" required class="w-full rounded-xl bg-navy/80 border border-white/15 px-4 py-2.5 text-sm text-white focus:ring-2 focus:ring-bridge-green focus:border-transparent">
+      </div>
+      <input type="hidden" name="next" value="{{ next }}">
+      <button type="submit" class="w-full rounded-xl bg-navy text-white font-semibold py-3 text-sm hover:opacity-90 transition">Se connecter</button>
+    </form>
+  </div>
+</body>
+</html>

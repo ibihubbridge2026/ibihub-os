@@ -1,0 +1,14 @@
+{% load pdf_assets %}
+{# Pied de page identique au bandeau fixe, mais flux normal (hors page de garde / fin de contrat-convention) #}
+<table cellpadding="0" cellspacing="0" role="presentation" style="width:100%;margin-top:20px;height:40px;background-color:#001f3f;color:#ffffff;font-family:'DejaVu Sans','Liberation Sans',Arial,sans-serif;font-size:9pt;border-collapse:collapse;">
+  <tr>
+    <td style="vertical-align:middle;padding:8px 16px;width:50%;">
+      <img src="{% pdf_asset 'branding/ibihub-logo.png' %}" alt="" width="22" height="22" style="vertical-align:middle;height:22px;width:auto;filter:brightness(0) invert(1);">
+      <span style="font-weight:bold;vertical-align:middle;margin-left:8px;letter-spacing:0.02em;">Ibihub Bridge</span>
+    </td>
+    <td style="vertical-align:middle;text-align:right;padding:8px 16px;width:50%;white-space:nowrap;">
+      <span style="vertical-align:middle;margin-right:6px;font-size:11pt;" aria-hidden="true">✉</span>
+      <span style="vertical-align:middle;">{{ footer_email_display }}</span>
+    </td>
+  </tr>
+</table>

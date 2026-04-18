@@ -1,0 +1,56 @@
+{% extends "ibihub/base_app.html" %}
+{% block title %}Partenaires — ibihub Bridge OS{% endblock %}
+{% block content %}
+<div class="max-w-5xl mx-auto space-y-6">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-extrabold text-navy">Partenaires</h1>
+      <p class="text-sm text-slate-500 mt-1">Clients et partenaires commerciaux.</p>
+    </div>
+    <a href="{% url 'partners:create' %}" class="inline-flex justify-center rounded-xl bg-navy px-5 py-2.5 text-sm font-bold text-white shadow hover:bg-navy/90 shrink-0">Ajouter un partenaire</a>
+  </div>
+  <div class="rounded-2xl border border-slate-200 bg-white shadow-card overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="min-w-[600px] w-full text-sm">
+        <thead>
+          <tr class="text-left text-xs font-bold uppercase tracking-wider text-slate-500 bg-slate-50 border-b border-slate-200">
+            <th class="px-5 py-3">Nom</th>
+            <th class="px-5 py-3">Ville</th>
+            <th class="px-5 py-3">E-mail</th>
+            <th class="px-5 py-3">Téléphone</th>
+            <th class="px-5 py-3 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for p in partners %}
+          <tr class="hover:bg-slate-50/80">
+            <td class="px-5 py-4">
+              <span class="font-semibold text-navy">{{ p.name }}</span>
+              {% if p.legal_name and p.legal_name != p.name %}
+              <span class="block text-xs text-slate-500 mt-0.5">{{ p.legal_name }}</span>
+              {% endif %}
+            </td>
+            <td class="px-5 py-4 text-slate-700">{{ p.city|default:"—" }}</td>
+            <td class="px-5 py-4 text-slate-600">{{ p.email|default:"—" }}</td>
+            <td class="px-5 py-4 text-slate-600 whitespace-nowrap">{{ p.phone|default:"—" }}</td>
+            <td class="px-5 py-4 text-right whitespace-nowrap">
+              <a href="{% url 'partners:edit' p.pk %}" class="text-sm font-semibold text-bridge-green hover:underline">Modifier</a>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="5" class="px-5 py-14 text-center text-slate-500">
+              Aucun partenaire.
+              <a href="{% url 'partners:create' %}" class="font-semibold text-bridge-green hover:underline">Créer le premier</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% if is_paginated %}
+  <p class="text-xs text-slate-500">Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</p>
+  {% endif %}
+</div>
+{% endblock %}

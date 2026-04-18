@@ -1,0 +1,21 @@
+ibihub Bridge OS — {% if is_manual_send %}Envoi document{% else %}Rappel de facture{% endif %}
+
+Bonjour {{ partner.name }},
+
+{% if is_manual_send %}
+Veuillez trouver en pièce jointe le PDF de votre {{ document.get_kind_display }} {{ document.number }} (émis le {{ document.issue_date|date:"d/m/Y" }}).
+
+Ce message a été envoyé manuellement depuis la plateforme ibihub Bridge.
+{% else %}
+Notre facture {{ document.number }}{% if due_date %} (échéance le {{ due_date|date:"d/m/Y" }}){% endif %} est toujours en attente de règlement.
+
+Vous trouverez la facture en pièce jointe (PDF).
+{% endif %}
+
+Lien de consultation :
+{{ link }}
+
+Pour toute question, répondez directement à cet e-mail ou contactez votre chargé de compte ibihub.
+
+Cordialement,
+L’équipe ibihub Bridge

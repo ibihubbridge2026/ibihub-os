@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if is_manual_send %}Document — {{ document.number }}{% else %}Rappel — {{ document.number }}{% endif %}</title>
+</head>
+<body style="margin:0;padding:0;background:#f1f5f9;font-family:Inter,Segoe UI,system-ui,sans-serif;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f1f5f9;padding:32px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e2e8f0;">
+          <tr>
+            <td style="background:#001f3f;padding:20px 24px;">
+              <p style="margin:0;color:#7bed9f;font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;">ibihub Bridge OS</p>
+              <h1 style="margin:8px 0 0;color:#ffffff;font-size:18px;font-weight:800;">
+                {% if is_manual_send %}Votre document{% else %}Rappel de facture{% endif %}
+              </h1>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:24px 24px 8px;">
+              <p style="margin:0 0 12px;color:#0f172a;font-size:15px;line-height:1.5;">Bonjour <strong>{{ partner.name }}</strong>,</p>
+              {% if is_manual_send %}
+              <p style="margin:0 0 12px;color:#475569;font-size:14px;line-height:1.6;">
+                Veuillez trouver ci-joint au format PDF votre <strong style="color:#001f3f;">{{ document.get_kind_display }}</strong>
+                <strong style="color:#001f3f;">{{ document.number }}</strong> (émis le {{ document.issue_date|date:"d/m/Y" }}).
+              </p>
+              <p style="margin:0 0 20px;color:#475569;font-size:14px;line-height:1.6;">
+                Ce message a été envoyé manuellement depuis la plateforme ibihub Bridge. Pour toute question, répondez à cet e-mail ou contactez votre interlocuteur habituel.
+              </p>
+              {% else %}
+              <p style="margin:0 0 12px;color:#475569;font-size:14px;line-height:1.6;">
+                La facture <strong style="color:#001f3f;">{{ document.number }}</strong>{% if due_date %} dont l’échéance était le
+                <strong>{{ due_date|date:"d/m/Y" }}</strong>{% endif %} est toujours en attente de règlement.
+              </p>
+              <p style="margin:0 0 20px;color:#475569;font-size:14px;line-height:1.6;">
+                Vous trouverez le PDF en pièce jointe. Un lien de consultation est également disponible ci-dessous.
+              </p>
+              {% endif %}
+              <a href="{{ link }}" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-weight:700;font-size:13px;padding:12px 20px;border-radius:10px;">Voir le document</a>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:8px 24px 24px;">
+              <p style="margin:0;color:#94a3b8;font-size:11px;line-height:1.5;">
+                {% if is_manual_send %}ibihub Bridge — envoi document{% else %}Message automatique — relance{% endif %}
+                · Merci de ne pas partager ce lien hors de votre organisation si les accès sont restreints.
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

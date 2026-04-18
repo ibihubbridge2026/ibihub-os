@@ -1,0 +1,63 @@
+{% load pdf_assets i18n %}
+{# Page de garde — version corrigée PDF #}
+<div class="pdf-cover-sheet" style="width:210mm;height:297mm;margin:0;padding:0;position:relative;overflow:hidden;background-color:#001f3f;font-family:'DejaVu Sans','Liberation Sans',Arial,sans-serif;">
+
+  {# Motif haut droit #}
+  <div style="position:absolute;top:0;right:0;width:52%;height:46%;pointer-events:none;opacity:0.22;">
+    <svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 320 280" preserveAspectRatio="xMaxYMin meet">
+      <g fill="none" stroke="#8ec5ff" stroke-width="0.9">
+        <path d="M40 24h88l12 16-12 16H52l-10 14h210"/>
+        <path d="M260 70V42h48M200 42v38l24 20M128 100h72l32 28"/>
+        <path d="M280 120h32v56l-40 32M180 180l-36 28H72l-24 20"/>
+        <circle cx="40" cy="24" r="3" fill="#8ec5ff" stroke="none"/>
+        <circle cx="128" cy="100" r="2.5" fill="#8ec5ff" stroke="none"/>
+        <circle cx="280" cy="120" r="2.5" fill="#8ec5ff" stroke="none"/>
+        <circle cx="180" cy="180" r="2.5" fill="#8ec5ff" stroke="none"/>
+        <circle cx="72" cy="208" r="2.5" fill="#8ec5ff" stroke="none"/>
+      </g>
+    </svg>
+  </div>
+
+  {# Bloc central #}
+  <div style="position:absolute;top:42%;left:50%;transform:translate(-50%,-50%);text-align:center;width:100%;z-index:2;">
+
+    {# IMPORTANT : utiliser un logo blanc réel #}
+    <div style="margin-bottom:20px;line-height:0;">
+      <img src="{% pdf_asset 'branding/ibihub-logo-white.png' %}"
+           alt=""
+           style="height:70%;width:auto;display:inline-block;object-fit:contain;">
+    </div>
+
+    <!-- <h1 style="margin:0 0 16px 0;font-size:28pt;font-weight:bold;color:#ffffff;letter-spacing:0.06em;line-height:1.2;">
+      IBIHUB BRIDGE
+    </h1>
+
+    <p style="margin:0 auto;width:100% !important;font-size:13pt;color:#ffffff;line-height:1.6;opacity:0.96;">
+      {{ company.slogan|default:"Connecting Innovation Across the world" }}
+    </p> -->
+
+  </div>
+
+  {# Date en bas #}
+  <p style="position:absolute;bottom:36px;left:0;width:100%;margin:0;text-align:center;color:#ffffff;font-size:11pt;font-style:italic;z-index:3;">
+    {% language 'fr' %}
+    {{ doc.convention_place|default:"Abomey-Calavi" }}, le {{ doc.issue_date|date:"j F Y" }}
+    {% endlanguage %}
+  </p>
+
+  {# Motif bas gauche #}
+  <div style="position:absolute;bottom:0;left:0;width:55%;height:42%;pointer-events:none;opacity:0.18;">
+    <svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 340 240" preserveAspectRatio="xMinYMax meet">
+      <g fill="none" stroke="#8ec5ff" stroke-width="0.85">
+        <path d="M24 200h76l20-24 48 8 32-40M24 160l44-8 28 36"/>
+        <path d="M120 96l56-12 24 32h64l16-28"/>
+        <path d="M200 48l-32 20v48l40 24"/>
+        <circle cx="24" cy="200" r="3" fill="#8ec5ff" stroke="none"/>
+        <circle cx="120" cy="96" r="2.5" fill="#8ec5ff" stroke="none"/>
+        <circle cx="200" cy="48" r="2.5" fill="#8ec5ff" stroke="none"/>
+        <circle cx="280" cy="88" r="2.5" fill="#8ec5ff" stroke="none"/>
+      </g>
+    </svg>
+  </div>
+
+</div>

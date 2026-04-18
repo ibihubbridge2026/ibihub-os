@@ -1,0 +1,80 @@
+{% load pdf_assets %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>{{ doc.convention_title|default:"Convention de partenariat" }}</title>
+  <style>
+    @page { size: A4; margin: 0; }
+    @page :first { margin: 0; }
+    * { box-sizing: border-box; }
+    body { font-family: "DejaVu Sans", "Liberation Sans", Arial, sans-serif; margin: 0; color: #0f172a; font-size: 9.5pt; line-height: 1.45; }
+    .main-doc { padding: 0 1mm; }
+    .brand-logos { text-align: right; margin: 0 0 10px; line-height: 0; }
+    .brand-logos img { display: inline-block; vertical-align: middle; }
+    .brand-logos .logo-ibihub { max-height: 56px; width: auto; height: auto; }
+    .brand-logos .logo-partner { max-height: 56px; max-width: 160px; width: auto; margin-left: 14px; object-fit: contain; }
+    .date-line { text-align: right; font-size: 9.5pt; font-weight: 600; color: #001f3f; margin-bottom: 16px; }
+    .boxes { width: 100%; display: table; margin-bottom: 18px; }
+    .boxes > div { display: table-cell; width: 50%; padding: 10px; vertical-align: top; border: 1px solid #cbd5e1; background: #f8fafc; min-height: 96px; }
+    .boxes .lbl { font-size: 7.5pt; font-weight: 800; text-transform: uppercase; color: #001f3f; margin-bottom: 8px; }
+    .lines { min-height: 72px; border: 1px dashed #94a3b8; background: #fff; padding: 6px; font-size: 8.5pt; color: #64748b; }
+    article { margin-bottom: 12px; page-break-inside: avoid; }
+    article h2 { font-size: 9.5pt; margin: 0 0 5px; color: #001f3f; font-weight: 800; }
+    article p { margin: 0; text-align: justify; font-size: 9pt; }
+    .sign { display: table; width: 100%; margin-top: 26px; page-break-inside: avoid; }
+    .sign > div { display: table-cell; width: 50%; padding: 14px; border: 1px solid #e2e8f0; background: #fafafa; }
+    .sign strong { display: block; margin-bottom: 30px; color: #001f3f; }
+    .dot { border-bottom: 1px dotted #64748b; height: 34px; }
+    .sig-img { max-width: 100%; max-height: 80px; object-fit: contain; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  {% if show_convention_shell %}
+  {% include "documents/pdf/_pdf_cover_convention.html" %}
+  {% endif %}
+  <div class="main-doc" style="margin: 14mm 16mm 16mm 16mm;padding-top: 40px;">
+    <!-- <div class="brand-logos">
+      <img src="{% pdf_asset 'branding/ibihub-logo.png' %}" alt="" class="logo-ibihub">
+      {% if partner_logo_uri %}<img src="{{ partner_logo_uri }}" alt="" class="logo-partner">{% endif %}
+    </div> -->
+    <div class="boxes">
+      <div>
+        <div class="lbl">{{ company.trading_name }}</div>
+        <div class="lines">{{ company.legal_name }}<br>{{ company.address|linebreaksbr }}<br>{{ company.phone }} · {{ company.email }}</div>
+      </div>
+      <div>
+        <div class="lbl">Partenaire</div>
+        <div class="lines">{% for line in partner.billing_lines %}{{ line }}<br>{% endfor %}</div>
+      </div>
+    </div>
+    <p style="text-align:center;font-weight:700;color:#001f3f;margin:14px 0 10px;font-size:20pt;">{{ doc.convention_title|default:"CONVENTION DE PARTENARIAT" }}</p>
+    {% for art in doc.convention_articles %}
+    <article>
+      <h2>Article {{ forloop.counter }} : {{ art.title }}</h2>
+      <p>{{ art.body }}</p>
+    </article>
+    {% empty %}
+    <p style="color:#64748b;font-size:9pt;">(Contenu des articles à compléter dans le builder.)</p>
+    {% endfor %}
+    <div class="sign">
+      <div>
+        <strong>Le Prestataire</strong>
+        <div class="dot"></div>
+      </div>
+      <div>
+        <strong>Le Partenaire</strong>
+        {% if doc.signature_image %}
+        <img src="{{ doc.signature_image }}" alt="" class="sig-img">
+        {% else %}
+        <div class="dot"></div>
+        {% endif %}
+      </div>
+    </div>
+    <p class="date-line" style="margin-top: 30px !important;">{{ doc.convention_place|default:"Cotonou" }}, le {{ doc.issue_date|date:"d/m/Y" }}</p>
+  </div>
+  {% if show_convention_shell %}
+  {% include "documents/pdf/_pdf_end_convention.html" %}
+  {% endif %}
+</body>
+</html>
